@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fixed Voice Search Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .card { background: white; padding: 20px; margin: 20px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .status { padding: 15px; margin: 10px 0; border-radius: 5px; font-weight: bold; }
+        .listening { background: #ffebee; color: #c62828; border: 2px solid #ef5350; }
+        .complete { background: #e8f5e8; color: #2e7d32; border: 2px solid #4caf50; }
+        .error { background: #ffebee; color: #d32f2f; border: 2px solid #f44336; }
+        .ready { background: #f3f4f6; color: #374151; border: 2px solid #9ca3af; }
+        button { padding: 12px 24px; margin: 8px; font-size: 16px; border: none; border-radius: 6px; cursor: pointer; }
+        .primary { background: #3b82f6; color: white; }
+        .primary:hover { background: #2563eb; }
+        .secondary { background: #6b7280; color: white; }
+        .secondary:hover { background: #4b5563; }
+        .transcript { background: #f9fafb; padding: 20px; margin: 15px 0; border-radius: 8px; border: 1px solid #e5e7eb; min-height: 60px; }
+        .results { background: #ecfdf5; padding: 15px; margin: 15px 0; border-radius: 8px; border: 1px solid #10b981; }
+        .log { background: #1f2937; color: #10b981; padding: 15px; font-family: monospace; font-size: 14px; height: 200px; overflow-y: auto; border-radius: 8px; }
+        .success { color: #10b981; }
+        .warning { color: #f59e0b; }
+        .error-text { color: #ef4444; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>🎤 Fixed Voice Search Test</h1>
+            <p>Testing the simplified voice search implementation</p>
+        </div>
+
+        <div class="card">
+            <div id="status" class="status ready">Ready to start voice search</div>
+            
+            <div>
+                <button onclick="startVoice()" class="primary">🎤 Start Voice Search</button>
+                <button onclick="stopVoice()" class="secondary">🛑 Stop</button>
+                <button onclick="reset()" class="secondary">🔄 Reset</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Transcript:</h3>
+            <div class="transcript" id="transcript">
+                Say something like "tomato seeds", "wheat", or "rice"...
+            </div>
+        </div>
+
+        <div class="card" id="resultsCard" style="display: none;">
+            <h3>🔍 Search Results:</h3>
+            <div class="results" id="results"></div>
+        </div>
+
+        <div class="card">
+            <h3>Debug Log:</h3>
+            <div class="log" id="log">
+                <div class="success">Voice search test initialized...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let recognition = null;
+        let isListening = false;
+        let isComplete = false;
+        let currentTranscript = '';
+
+        // Sample products for search simulation
+        const sampleProducts = [
+            { name: 'Organic Tomato Seeds', category: 'Seeds', price: 150 },
+            { name: 'Wheat Grain Premium', category: 'Grains', price: 45 },
+            { name: 'Rice Basmati', category: 'Rice', price: 120 },
+            { name: 'Corn Seeds Hybrid', category: 'Seeds', price: 80 },
+            { name: 'Barley Grain', category: 'Grains', price: 35 }
+        ];
+        
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'success' ? 'success' : type === 'error' ? 'error-text' : type === 'warning' ? 'warning' : '';
+            logDiv.innerHTML += `<div class="${className}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function updateStatus(message, className = 'ready') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${className}`;
+        }
+        
+        function updateTranscript(text) {
+            document.getElementById('transcript').textContent = text || 'Say something like "tomato seeds", "wheat", or "rice"...';
+            currentTranscript = text || '';
+        }
+
+        function performSearch(query) {
+            log(`🔍 Performing search for: "${query}"`, 'success');
+            
+            // Simple fuzzy search
+            const results = sampleProducts.filter(product => 
+                product.name.toLowerCase().includes(query.toLowerCase()) ||
+                product.category.toLowerCase().includes(query.toLowerCase())
+            );
+
+            const resultsDiv = document.getElementById('results');
+            const resultsCard = document.getElementById('resultsCard');
+            
+            if (results.length > 0) {
+                let html = `<div><strong>Found ${results.length} products:</strong></div>`;
+                results.forEach(product => {
+                    html += `<div style="margin: 10px 0; padding: 10px; background: white; border-radius: 4px;">
+                        <strong>${product.name}</strong><br>
+                        <small>${product.category} - ₹${product.price}</small>
+                    </div>`;
+                });
+                resultsDiv.innerHTML = html;
+                log(`✅ Found ${results.length} matching products`, 'success');
+            } else {
+                resultsDiv.innerHTML = '<div>No products found. Try "tomato", "wheat", or "rice"</div>';
+                log(`❌ No products found for "${query}"`, 'warning');
+            }
+            
+            resultsCard.style.display = 'block';
+        }
+        
+        function initVoiceRecognition() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                log('❌ Speech recognition not supported', 'error');
+                updateStatus('Speech recognition not supported', 'error');
+                return false;
+            }
+            
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            
+            recognition.continuous = false;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+            
+            recognition.onstart = function() {
+                log('✅ Voice recognition started', 'success');
+                updateStatus('🎤 Listening... Speak now!', 'listening');
+                isListening = true;
+                isComplete = false;
+            };
+            
+            recognition.onresult = function(event) {
+                let finalTranscript = '';
+                let interimTranscript = '';
+                
+                for (let i = 0; i < event.results.length; i++) {
+                    const result = event.results[i];
+                    if (result.isFinal) {
+                        finalTranscript += result[0].transcript;
+                    } else {
+                        interimTranscript += result[0].transcript;
+                    }
+                }
+                
+                const fullTranscript = (finalTranscript + ' ' + interimTranscript).trim();
+                updateTranscript(fullTranscript);
+                
+                if (finalTranscript) {
+                    log(`✅ Final transcript: "${finalTranscript}"`, 'success');
+                    updateTranscript(finalTranscript.trim());
+                    isComplete = true;
+                    updateStatus('✅ Voice search complete!', 'complete');
+                    
+                    // Perform search
+                    setTimeout(() => {
+                        performSearch(finalTranscript.trim());
+                    }, 500);
+                } else {
+                    log(`📝 Interim: "${interimTranscript}"`);
+                }
+            };
+            
+            recognition.onerror = function(event) {
+                log(`❌ Error: ${event.error}`, 'error');
+                updateStatus(`Error: ${event.error}`, 'error');
+                isListening = false;
+            };
+            
+            recognition.onend = function() {
+                log('🛑 Voice recognition ended', 'success');
+                isListening = false;
+                
+                if (isComplete && currentTranscript) {
+                    updateStatus(`✅ Complete: "${currentTranscript}"`, 'complete');
+                } else if (!isComplete) {
+                    updateStatus('Ready to start voice search', 'ready');
+                }
+            };
+            
+            return true;
+        }
+        
+        function startVoice() {
+            if (!recognition && !initVoiceRecognition()) {
+                return;
+            }
+            
+            if (isListening) {
+                log('⚠️ Already listening', 'warning');
+                return;
+            }
+            
+            try {
+                log('🎤 Starting voice search...', 'success');
+                document.getElementById('resultsCard').style.display = 'none';
+                reset();
+                recognition.start();
+            } catch (error) {
+                log(`❌ Failed to start: ${error.message}`, 'error');
+                updateStatus('Failed to start', 'error');
+            }
+        }
+        
+        function stopVoice() {
+            if (recognition && isListening) {
+                log('🛑 Stopping voice recognition...', 'success');
+                recognition.stop();
+            } else {
+                log('⚠️ Not currently listening', 'warning');
+            }
+        }
+        
+        function reset() {
+            log('🔄 Resetting voice search', 'success');
+            updateTranscript('');
+            updateStatus('Ready to start voice search', 'ready');
+            isComplete = false;
+            currentTranscript = '';
+            document.getElementById('resultsCard').style.display = 'none';
+        }
+        
+        // Initialize on page load
+        window.onload = function() {
+            log('🚀 Page loaded, initializing...', 'success');
+            if (initVoiceRecognition()) {
+                log('✅ Voice recognition ready!', 'success');
+            }
+        };
+    </script>
+</body>
+</html>

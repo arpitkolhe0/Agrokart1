@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Voice Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .listening { background: #ffebee; color: #c62828; }
+        .thinking { background: #e3f2fd; color: #1565c0; }
+        .complete { background: #e8f5e8; color: #2e7d32; }
+        .error { background: #ffebee; color: #d32f2f; }
+        button { padding: 10px 20px; margin: 5px; font-size: 16px; }
+        .transcript { background: #f5f5f5; padding: 15px; margin: 10px 0; border-radius: 5px; min-height: 50px; }
+        .log { background: #000; color: #0f0; padding: 10px; font-family: monospace; font-size: 12px; height: 200px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <h1>🎤 Simple Voice Recognition Test</h1>
+    
+    <div id="status" class="status">Ready to start</div>
+    
+    <div>
+        <button onclick="startVoice()">Start Listening</button>
+        <button onclick="stopVoice()">Stop Listening</button>
+        <button onclick="clearLog()">Clear Log</button>
+    </div>
+    
+    <div class="transcript">
+        <strong>Transcript:</strong>
+        <div id="transcript">No speech detected yet...</div>
+    </div>
+    
+    <div class="log" id="log">
+        <div>Voice recognition test log:</div>
+    </div>
+
+    <script>
+        let recognition = null;
+        let isListening = false;
+        
+        function log(message) {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logDiv.innerHTML += `<div>[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function updateStatus(message, className = '') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${className}`;
+        }
+        
+        function updateTranscript(text) {
+            document.getElementById('transcript').textContent = text || 'No speech detected yet...';
+        }
+        
+        function initVoiceRecognition() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                log('❌ Speech recognition not supported in this browser');
+                updateStatus('Speech recognition not supported', 'error');
+                return false;
+            }
+            
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+            
+            recognition.onstart = function() {
+                log('✅ Speech recognition started');
+                updateStatus('Listening... Speak now!', 'listening');
+                isListening = true;
+            };
+            
+            recognition.onresult = function(event) {
+                let finalTranscript = '';
+                let interimTranscript = '';
+                
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const result = event.results[i];
+                    if (result.isFinal) {
+                        finalTranscript += result[0].transcript;
+                        log(`✅ Final: "${result[0].transcript}"`);
+                    } else {
+                        interimTranscript += result[0].transcript;
+                        log(`📝 Interim: "${result[0].transcript}"`);
+                    }
+                }
+                
+                const fullTranscript = (finalTranscript + ' ' + interimTranscript).trim();
+                updateTranscript(fullTranscript);
+                
+                if (finalTranscript) {
+                    updateStatus('Processing speech...', 'thinking');
+                    setTimeout(() => {
+                        updateStatus(`Complete! Said: "${finalTranscript}"`, 'complete');
+                        log(`🎯 SEARCH WOULD HAPPEN HERE FOR: "${finalTranscript}"`);
+                        
+                        // Simulate search
+                        setTimeout(() => {
+                            log(`🔍 Simulating product search for: "${finalTranscript}"`);
+                            log(`📦 Found products: Tomato Seeds, Wheat Grain, Rice Basmati`);
+                        }, 500);
+                    }, 300);
+                }
+            };
+            
+            recognition.onerror = function(event) {
+                log(`❌ Error: ${event.error}`);
+                updateStatus(`Error: ${event.error}`, 'error');
+                isListening = false;
+            };
+            
+            recognition.onend = function() {
+                log('🛑 Speech recognition ended');
+                if (isListening) {
+                    updateStatus('Processing...', 'thinking');
+                    setTimeout(() => {
+                        updateStatus('Ready to start', '');
+                    }, 1000);
+                }
+                isListening = false;
+            };
+            
+            return true;
+        }
+        
+        function startVoice() {
+            if (!recognition && !initVoiceRecognition()) {
+                return;
+            }
+            
+            if (isListening) {
+                log('⚠️ Already listening');
+                return;
+            }
+            
+            try {
+                log('🎤 Starting voice recognition...');
+                recognition.start();
+            } catch (error) {
+                log(`❌ Failed to start: ${error.message}`);
+                updateStatus('Failed to start', 'error');
+            }
+        }
+        
+        function stopVoice() {
+            if (recognition && isListening) {
+                log('🛑 Stopping voice recognition...');
+                recognition.stop();
+            } else {
+                log('⚠️ Not currently listening');
+            }
+        }
+        
+        function clearLog() {
+            document.getElementById('log').innerHTML = '<div>Voice recognition test log:</div>';
+            updateTranscript('');
+            updateStatus('Ready to start', '');
+        }
+        
+        // Initialize on page load
+        window.onload = function() {
+            log('🚀 Page loaded, initializing voice recognition...');
+            if (initVoiceRecognition()) {
+                log('✅ Voice recognition initialized successfully');
+            }
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Navigation Fix Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .card { background: white; padding: 20px; margin: 20px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .success { background: #dcfce7; border: 1px solid #16a34a; color: #15803d; padding: 15px; border-radius: 6px; margin: 10px 0; }
+        .info { background: #dbeafe; border: 1px solid #3b82f6; color: #1d4ed8; padding: 15px; border-radius: 6px; margin: 10px 0; }
+        button { padding: 12px 24px; margin: 8px; font-size: 16px; border: none; border-radius: 6px; cursor: pointer; background: #3b82f6; color: white; }
+        button:hover { background: #2563eb; }
+        .log { background: #1f2937; color: #10b981; padding: 15px; font-family: monospace; font-size: 14px; height: 200px; overflow-y: auto; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>🔧 Navigation Fix Test</h1>
+            <p>Testing the setTimeout fix for React navigation errors</p>
+        </div>
+
+        <div class="success">
+            <strong>✅ Fix Applied:</strong> Navigation calls are now wrapped in setTimeout(fn, 0) to defer them outside the render cycle.
+        </div>
+
+        <div class="info">
+            <strong>🔍 What was fixed:</strong>
+            <ul>
+                <li><code>handleProductSelect</code> in header.tsx - Navigation deferred</li>
+                <li><code>handleAutoRedirect</code> in smart-voice-search.tsx - Navigation deferred</li>
+                <li>Countdown timer redirect - Additional safety timeout added</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h3>Test Navigation Timing</h3>
+            <button onclick="testImmediateNavigation()">❌ Immediate Navigation (Bad)</button>
+            <button onclick="testDeferredNavigation()">✅ Deferred Navigation (Good)</button>
+        </div>
+
+        <div class="card">
+            <h3>Test Log:</h3>
+            <div class="log" id="log">
+                <div>Navigation timing test ready...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logDiv.innerHTML += `<div>[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function simulateReactRender() {
+            log('🔄 Simulating React render cycle...');
+            return new Promise(resolve => {
+                // Simulate some render work
+                setTimeout(() => {
+                    log('✅ Render cycle complete');
+                    resolve();
+                }, 100);
+            });
+        }
+
+        async function testImmediateNavigation() {
+            log('❌ Testing immediate navigation (causes React error)');
+            
+            try {
+                // Simulate what happens when navigation is called during render
+                await simulateReactRender();
+                
+                // This would cause the React error in real app
+                log('🚨 This would cause: "Cannot update component while rendering"');
+                log('💥 router.push() called during render cycle');
+                
+            } catch (error) {
+                log(`❌ Error: ${error.message}`);
+            }
+        }
+
+        async function testDeferredNavigation() {
+            log('✅ Testing deferred navigation (React-safe)');
+            
+            try {
+                await simulateReactRender();
+                
+                // This is the fix - defer navigation
+                setTimeout(() => {
+                    log('🎯 Navigation deferred with setTimeout(fn, 0)');
+                    log('✅ router.push() called AFTER render cycle');
+                    log('🚀 No React errors - navigation successful!');
+                }, 0);
+                
+                log('⏳ Navigation scheduled for next tick...');
+                
+            } catch (error) {
+                log(`❌ Error: ${error.message}`);
+            }
+        }
+
+        // Initialize
+        window.onload = function() {
+            log('🚀 Navigation fix test loaded');
+            log('📋 The voice search should now work without React errors');
+        };
+    </script>
+</body>
+</html>

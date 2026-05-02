@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug localStorage</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .error { color: red; }
+        .success { color: green; }
+        .info { color: blue; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Debug localStorage Data</h1>
+    
+    <div class="section">
+        <h2>Current localStorage Data</h2>
+        <div id="localStorage-data"></div>
+    </div>
+    
+    <div class="section">
+        <h2>User Data Analysis</h2>
+        <div id="user-analysis"></div>
+    </div>
+    
+    <div class="section">
+        <h2>Admin Access Check</h2>
+        <div id="access-check"></div>
+    </div>
+    
+    <div class="section">
+        <h2>Actions</h2>
+        <button onclick="clearStorage()">Clear All localStorage</button>
+        <button onclick="refreshData()">Refresh Data</button>
+    </div>
+
+    <script>
+        function displayData() {
+            const localStorageDiv = document.getElementById('localStorage-data');
+            const userAnalysisDiv = document.getElementById('user-analysis');
+            const accessCheckDiv = document.getElementById('access-check');
+            
+            // Show all localStorage data
+            let storageHtml = '<h3>All localStorage Items:</h3>';
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                const value = localStorage.getItem(key);
+                storageHtml += `<p><strong>${key}:</strong> ${value}</p>`;
+            }
+            localStorageDiv.innerHTML = storageHtml;
+            
+            // Analyze user data
+            let analysisHtml = '';
+            const token = localStorage.getItem('token');
+            const userStr = localStorage.getItem('user');
+            
+            if (!token) {
+                analysisHtml += '<p class="error">❌ No token found</p>';
+            } else {
+                analysisHtml += '<p class="success">✅ Token exists</p>';
+            }
+            
+            if (!userStr) {
+                analysisHtml += '<p class="error">❌ No user data found</p>';
+            } else {
+                try {
+                    const user = JSON.parse(userStr);
+                    analysisHtml += '<p class="success">✅ User data exists</p>';
+                    analysisHtml += '<pre>' + JSON.stringify(user, null, 2) + '</pre>';
+                    
+                    // Check admin access
+                    let accessHtml = '';
+                    const allowedRoles = ['admin', 'seller'];
+                    
+                    if (allowedRoles.includes(user.role)) {
+                        accessHtml += `<p class="success">✅ Admin Access: GRANTED (Role: ${user.role})</p>`;
+                    } else {
+                        accessHtml += `<p class="error">❌ Admin Access: DENIED (Role: ${user.role})</p>`;
+                        accessHtml += '<p class="info">User needs to be admin or seller to access admin pages</p>';
+                    }
+                    
+                    accessCheckDiv.innerHTML = accessHtml;
+                    
+                } catch (error) {
+                    analysisHtml += '<p class="error">❌ Invalid user data (JSON parse error)</p>';
+                    analysisHtml += '<p>Error: ' + error.message + '</p>';
+                }
+            }
+            
+            userAnalysisDiv.innerHTML = analysisHtml;
+        }
+        
+        function clearStorage() {
+            localStorage.clear();
+            alert('localStorage cleared!');
+            displayData();
+        }
+        
+        function refreshData() {
+            displayData();
+        }
+        
+        // Initial load
+        displayData();
+        
+        // Auto refresh every 5 seconds
+        setInterval(displayData, 5000);
+    </script>
+</body>
+</html>
